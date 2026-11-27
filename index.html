@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Школьный Путеводитель — МБОУ СОШ №60 Новокузнецк</title>
+  <meta name="description" content="Цифровой путеводитель МБОУ СОШ №60 г. Новокузнецк (Орджоникидзевский район, ул. Дузенко, 14А). Расписание, таймер звонков, информация о школе и учителях.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://api-maps.yandex.ru/2.1/?lang=ru_RU" type="text/javascript"></script>
+</head>
+<body>
+
+  <!-- Экран Авторизации -->
+  <div id="auth-screen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="school-badge">МБОУ СОШ №60</div>
+        <h1>Вход в Путеводитель</h1>
+        <p>Новокузнецк • Орджоникидзевский район</p>
+      </div>
+      
+      <form id="login-form" autocomplete="off">
+        <div class="form-group">
+          <label for="phone-input">Номер телефона</label>
+          <input type="tel" id="phone-input" placeholder="+7 (___) ___-__-__" required autocomplete="username">
+        </div>
+        
+        <div class="form-group">
+          <label for="password-input">Пароль</label>
+          <input type="password" id="password-input" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+
+        <div id="auth-error" class="auth-error-msg" aria-live="polite"></div>
+
+        <button type="submit" id="login-btn" class="btn-primary">
+          <span>Войти в систему</span>
+          <div class="spinner hidden" id="login-spinner"></div>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Главный Интерфейс -->
+  <div id="app-screen" class="app-wrapper hidden">
+    
+    <!-- Навигационная панель -->
+    <header class="navbar">
+      <div class="nav-container">
+        <div class="brand">
+          <span class="brand-logo">60</span>
+          <div class="brand-text">
+            <span class="brand-title">СОШ №60</span>
+            <span class="brand-subtitle">ул. Дузенко, 14А</span>
+          </div>
+        </div>
+
+        <div class="nav-controls">
+          <div class="class-selector-wrapper">
+            <label for="class-select" class="sr-only">Выбор класса</label>
+            <select id="class-select" class="class-select">
+              <!-- Заполняется динамически от 5А до 11А -->
+            </select>
+          </div>
+
+          <button id="theme-toggle" class="btn-icon" aria-label="Переключить тему">
+            <svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            <svg class="moon-icon hidden" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <div class="user-profile">
+            <div class="user-avatar">АД</div>
+            <div class="user-info">
+              <span class="user-name" id="user-display-name">Админ Деф</span>
+              <span class="user-class" id="user-display-class">Класс 9В</span>
+            </div>
+          </div>
+
+          <button id="logout-btn" class="btn-secondary">Выйти</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Основной Контент -->
+    <main class="main-content">
+      
+      <!-- Компактный Таймер дня -->
+      <section class="hero-section">
+        <div class="hero-card">
+          <div class="hero-header">
+            <div class="date-badge" id="current-date-str"></div>
+            <div class="status-indicator" id="day-status-badge">Загрузка...</div>
+          </div>
+
+          <div class="timer-display">
+            <div class="timer-label" id="timer-state-label">Статус занятий</div>
+            <div class="timer-countdown" id="timer-countdown">00:00</div>
+            <div class="timer-subtext" id="timer-subtext"></div>
+          </div>
+
+          <div class="day-progress-bar">
+            <div class="day-progress-fill" id="day-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ультра-компактное Расписание Уроков -->
+      <section class="schedule-section">
+        <div class="schedule-control-bar">
+          <div class="view-toggle-group">
+            <button id="toggle-view-today" class="toggle-btn active">Сегодня</button>
+            <button id="toggle-view-week" class="toggle-btn">На неделю</button>
+          </div>
+
+          <div class="day-tabs" id="day-tabs">
+            <button class="tab-btn" data-day="1">ПН</button>
+            <button class="tab-btn" data-day="2">ВТ</button>
+            <button class="tab-btn" data-day="3">СР</button>
+            <button class="tab-btn" data-day="4">ЧТ</button>
+            <button class="tab-btn" data-day="5">ПТ</button>
+          </div>
+        </div>
+
+        <div id="schedule-vertical-container" class="schedule-vertical-list">
+          <!-- Компактные вертикальные строки уроков -->
+        </div>
+      </section>
+
+      <!-- Фотогалерея школы -->
+      <section class="gallery-section">
+        <div class="section-title-box">
+          <h2>Галерея СОШ №60</h2>
+        </div>
+        <div class="gallery-grid">
+          <div class="gallery-card">
+            <div class="gallery-img-holder">
+              <img src="assets/photos/school_building.jpg" alt="Здание МБОУ СОШ №60 Новокузнецк" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=600&q=80'">
+            </div>
+            <div class="gallery-caption">
+              <h4>Здание школы</h4>
+              <p>Орджоникидзевский р-н, ул. Дузенко, 14А</p>
+            </div>
+          </div>
+          <div class="gallery-card">
+            <div class="gallery-img-holder">
+              <img src="assets/photos/classroom.jpg" alt="Учебный кабинет СОШ №60" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=600&q=80'">
+            </div>
+            <div class="gallery-caption">
+              <h4>Учебные кабинеты</h4>
+              <p>Оборудованные классы и лаборатории</p>
+            </div>
+          </div>
+          <div class="gallery-card">
+            <div class="gallery-img-holder">
+              <img src="assets/photos/library.jpg" alt="Библиотека СОШ №60" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=600&q=80'">
+            </div>
+            <div class="gallery-caption">
+              <h4>Школьная библиотека</h4>
+              <p>Заведующая Л. В. Романчук</p>
+            </div>
+          </div>
+          <div class="gallery-card">
+            <div class="gallery-img-holder">
+              <img src="assets/photos/sports_hall.jpg" alt="Спортзал СОШ №60" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=600&q=80'">
+            </div>
+            <div class="gallery-caption">
+              <h4>Спортивный зал</h4>
+              <p>Спортивный зал и секции</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Раздел Учителей с фильтрами -->
+      <section class="teachers-section" id="teachers-section">
+        <div class="section-title-box">
+          <h2>Педагогический состав</h2>
+        </div>
+
+        <div class="teacher-search-box">
+          <input type="text" id="teacher-search" class="search-input-full" placeholder="Поиск учителя или предмета...">
+        </div>
+
+        <div class="subject-filters" id="subject-filters">
+          <button class="filter-chip active" data-subject="ALL">Все</button>
+          <button class="filter-chip" data-subject="Математика">Математика</button>
+          <button class="filter-chip" data-subject="Русский язык">Русский язык</button>
+          <button class="filter-chip" data-subject="Литература">Литература</button>
+          <button class="filter-chip" data-subject="История">История</button>
+          <button class="filter-chip" data-subject="Обществознание">Обществознание</button>
+          <button class="filter-chip" data-subject="Физика">Физика</button>
+          <button class="filter-chip" data-subject="Химия">Химия</button>
+          <button class="filter-chip" data-subject="Биология">Биология</button>
+          <button class="filter-chip" data-subject="География">География</button>
+          <button class="filter-chip" data-subject="Иностранные языки">Иностранный язык</button>
+          <button class="filter-chip" data-subject="Информатика">Информатика</button>
+          <button class="filter-chip" data-subject="Физкультура">Физкультура</button>
+          <button class="filter-chip" data-subject="Начальные классы">Начальные классы</button>
+          <button class="filter-chip" data-subject="Администрация">Администрация</button>
+        </div>
+
+        <div class="teachers-count-info" id="teachers-count-info">Преподавателей: 40</div>
+
+        <div class="teachers-grid" id="teachers-container">
+          <!-- Заполняется динамически -->
+        </div>
+      </section>
+
+      <!-- Секция Информации и Карты -->
+      <section class="info-section">
+        <div class="info-grid">
+          <div class="info-card">
+            <h3>МБОУ СОШ №60</h3>
+            <ul class="info-list">
+              <li><strong>Район:</strong> Орджоникидзевский район г. Новокузнецка</li>
+              <li><strong>Адрес:</strong> 654038, Кемеровская обл., г. Новокузнецк, ул. Дузенко, 14А</li>
+              <li><strong>Директор:</strong> Янькин Дмитрий Валерьевич</li>
+            </ul>
+          </div>
+
+          <div class="info-card map-card">
+            <h3>Школа на карте</h3>
+            <div id="yandex-map" class="map-container"></div>
+            <div class="map-actions">
+              <a href="https://yandex.ru/maps/237/novokuznetsk/?ll=87.346837%2C53.796202&mode=poi&poi%5Bpoint%5D=87.345362%2C53.795548&poi%5Buri%5D=ymapsbm1%3A%2F%2Forg%3Foid%3D1013139948&z=15.97" target="_blank" rel="noopener" class="btn-primary-sm">Маршрут в Яндекс Картах</a>
+              <a href="https://2gis.ru/novokuznetsk/search/МБОУ%20СОШ%20№60%20Дузенко%2014А" target="_blank" rel="noopener" class="btn-secondary-sm">2ГИС</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <div class="footer-container">
+        <p>© 2026 МБОУ СОШ №60 г. Новокузнецк, Орджоникидзевский район, ул. Дузенко, 14А.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Cookie Banner -->
+  <div id="cookie-banner" class="cookie-banner hidden">
+    <div class="cookie-content">
+      <p>Сайт использует файлы cookie для сохранения настроек темы и выбранного класса.</p>
+      <button id="accept-cookie-btn" class="btn-primary-sm">Понятно</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
