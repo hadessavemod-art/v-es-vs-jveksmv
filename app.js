@@ -1,6 +1,6 @@
 /**
  * Логика веб-приложения Путеводитель МБОУ СОШ №60
- * Версия 3.1 (Финал: корректный вход на GitHub Pages при HTTP 404/ошибке сети, настоящая дата, статус дня, расписание)
+ * Версия 3.1 (Финал: корректный вход на GitHub Pages при HTTP 404/405/ошибке сети, настоящая дата, статус дня, расписание)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Проверка сохраненной сессии
   checkAuthSession();
 
-  // Авторизация с обработкой HTTP 401 и 404 (для GitHub Pages)
+  // Авторизация с обработкой HTTP 401, 404, 405 и сетевых ошибок
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     showAuthError('');
@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const phone = phoneInput.value.trim();
     const password = passwordInput.value.trim();
 
-    // Локальная проверка при отсутствии бэкенда
+    // Функция проверки для локального режима / GitHub Pages
     const checkLocalAuth = () => {
       const rawPhone = phone.replace(/\D/g, '');
       if ((rawPhone === '79000000000' || phone === '+7 (900) 000-00-00') && password === 'admin123') {
@@ -74,12 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (response.status === 401) {
         showAuthError('Неверный логин или пароль');
-      } else if (response.status === 404) {
-        // Статический хостинг без Node.js сервера
-        checkLocalAuth();
-      } else if (!response.ok) {
-        showAuthError('Ошибка сервера при авторизации. Попробуйте позже.');
-      } else {
+      } else if (response.ok) {
         const data = await response.json();
         if (data.success) {
           authScreen.classList.add('hidden');
@@ -88,9 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           showAuthError(data.message || 'Неверный логин или пароль');
         }
+      } else {
+        // Любой другой HTTP код (404, 405 Method Not Allowed на GitHub Pages)
+        checkLocalAuth();
       }
     } catch (err) {
-      // Сетевая ошибка вызова fetch
+      // Ошибка подключения / CORS / открытие через file://
       checkLocalAuth();
     } finally {
       loginSpinner.classList.add('hidden');
