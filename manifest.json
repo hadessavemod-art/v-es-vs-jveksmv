@@ -1,0 +1,15 @@
+{
+  "short_name": "СОШ №60",
+  "name": "Школьный Путеводитель МБОУ СОШ №60 Новокузнецк",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    }
+  ],
+  "start_url": "./index.html",
+  "background_color": "#f8f9fa",
+  "theme_color": "#0066cc",
+  "display": "standalone"
+}
