@@ -1,6 +1,6 @@
 /**
  * Логика веб-приложения Путеводитель МБОУ СОШ №60
- * Версия 3.0 (Финал: корректные ошибки входа, дата, динамический статус дня, ультракомпактное расписание, адрес Дузенко 14А)
+ * Версия 3.1 (Финал: корректный вход на GitHub Pages при HTTP 404/ошибке сети, настоящая дата, статус дня, расписание)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Проверка сохраненной сессии
   checkAuthSession();
 
-  // ИСПРАВЛЕНИЕ 1: Авторизация с точной обработкой HTTP 401 и сетевых ошибок
+  // Авторизация с обработкой HTTP 401 и 404 (для GitHub Pages)
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     showAuthError('');
@@ -52,6 +52,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const phone = phoneInput.value.trim();
     const password = passwordInput.value.trim();
+
+    // Локальная проверка при отсутствии бэкенда
+    const checkLocalAuth = () => {
+      const rawPhone = phone.replace(/\D/g, '');
+      if ((rawPhone === '79000000000' || phone === '+7 (900) 000-00-00') && password === 'admin123') {
+        authScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        initApp();
+      } else {
+        showAuthError('Неверный логин или пароль');
+      }
+    };
 
     try {
       const response = await fetch('/api/login', {
@@ -62,6 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (response.status === 401) {
         showAuthError('Неверный логин или пароль');
+      } else if (response.status === 404) {
+        // Статический хостинг без Node.js сервера
+        checkLocalAuth();
       } else if (!response.ok) {
         showAuthError('Ошибка сервера при авторизации. Попробуйте позже.');
       } else {
@@ -75,17 +90,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     } catch (err) {
-      // Локальная проверка при отсутствии backend
-      const rawPhone = phone.replace(/\D/g, '');
-      if ((rawPhone === '79000000000' || phone === '+7 (900) 000-00-00') && password === 'admin123') {
-        authScreen.classList.add('hidden');
-        appScreen.classList.remove('hidden');
-        initApp();
-      } else if (rawPhone === '79000000000' || phone === '+7 (900) 000-00-00') {
-        showAuthError('Неверный логин или пароль');
-      } else {
-        showAuthError('Ошибка подключения к серверу авторизации');
-      }
+      // Сетевая ошибка вызова fetch
+      checkLocalAuth();
     } finally {
       loginSpinner.classList.add('hidden');
     }
@@ -202,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // ИСПРАВЛЕНИЕ 4: Компактное расписание уроков
+  // Компактное расписание уроков
   function renderScheduleView() {
     scheduleVerticalContainer.innerHTML = '';
     const classData = window.SCHOOL_DATA.classes[currentSelectedClass];
@@ -272,7 +278,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       container.appendChild(row);
 
-      // Маленькая разделительная плашка перемены
+      // Компактная разделительная плашка перемены
       if (index < lessons.length - 1) {
         const nextBell = bells.find(b => b.num === lessons[index + 1].num);
         if (bell && nextBell) {
@@ -327,7 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // ИСПРАВЛЕНИЯ 2 и 3: Автоматическая настоящая дата и динамический статус учебного дня
+  // Автоматическая дата и динамический статус учебного дня
   function startTimerAndStatusLoop() {
     if (timerInterval) clearInterval(timerInterval);
 
@@ -475,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
-  // ИСПРАВЛЕНИЕ 5: Яндекс Карта строго на ул. Дузенко, 14А
+  // Яндекс Карта строго на ул. Дузенко, 14А
   function initYandexMap() {
     if (typeof ymaps === 'undefined') return;
     ymaps.ready(() => {
